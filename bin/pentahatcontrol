@@ -1,0 +1,14 @@
+#!/bin/sh
+# Start PentaHATControl with the code installed next to this script.
+set -eu
+app_dir=$(dirname "$(dirname "$(readlink -f "$0")")")
+
+# lgpio creates a notification pipe in LG_WD (default: the current directory).
+if [ -z "${LG_WD:-}" ] && [ "$(id -u)" -eq 0 ]; then
+    mkdir -p /run/pentahatcontrol
+    export LG_WD=/run/pentahatcontrol
+fi
+
+export PYTHONPATH="$app_dir/lib"
+# -P keeps the current directory out of the module search path.
+exec /usr/bin/python3 -P -B -m pentahatcontrol "$@"

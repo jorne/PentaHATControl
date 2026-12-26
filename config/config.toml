@@ -1,0 +1,40 @@
+# PentaHATControl settings.
+# Check changes:  sudo /opt/pentahatcontrol/bin/pentahatcontrol check-config
+# Apply changes:  sudo systemctl restart pentahatcontrol
+
+[network]
+# An address that only answers through the VPN tunnel, for example "10.8.0.1".
+vpn_check_ip = ""
+# Interface whose IPv4 address is shown.
+interface = "eth0"
+# Seconds between checks. interval_s + ping_attempts * (ping_timeout_s + 1) must be 60 or less.
+interval_s = 30
+ping_attempts = 3
+ping_timeout_s = 2
+
+[fan]
+# The fan is off below the first step. Temperatures must ascend.
+steps = [
+    { temperature_c = 45, speed_percent = 25 },
+    { temperature_c = 55, speed_percent = 50 },
+    { temperature_c = 65, speed_percent = 75 },
+    { temperature_c = 70, speed_percent = 100 },
+]
+# The fan slows down only when the temperature is this far below a step.
+hysteresis_c = 3
+# Seconds between temperature measurements.
+interval_s = 5
+pwm_frequency_hz = 40
+gpio = 27
+
+[button]
+gpio = 17
+# Holding the button this many seconds forces the power off. 0 disables this.
+force_off_hold_s = 8
+
+[display]
+# Set to true if the text is upside down.
+rotate = false
+i2c_bus = 1
+i2c_address = 0x3C
+reset_gpio = 23

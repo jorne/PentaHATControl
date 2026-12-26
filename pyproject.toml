@@ -1,0 +1,24 @@
+[project]
+name = "pentahatcontrol"
+version = "1.0.0"
+description = "Fan, button and OLED control for the Radxa Penta SATA HAT on Raspberry Pi 5"
+requires-python = ">=3.13"
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "tests"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["lgpio", "evdev", "smbus2", "luma.*"]
+ignore_missing_imports = true
