@@ -9,7 +9,8 @@ Ubuntu 26.04 LTS.
 
 ## Install
 
-Copy this folder to the Pi, then run on the Pi:
+Copy or clone this folder to the Pi, for example into your home folder (not into
+`/opt/pentahatcontrol`, where the installer puts the application). Then run on the Pi:
 
 ```sh
 cd PentaHATControl

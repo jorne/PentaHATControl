@@ -18,6 +18,10 @@ fail() {
 }
 
 [[ $EUID -eq 0 ]] || fail "run this script with sudo"
+if [[ $source_dir/ == "$APP_DIR"/* ]]; then
+    fail "the project folder cannot be inside $APP_DIR, which is where it gets installed.
+Move it, for example:  sudo mv $source_dir ~/PentaHATControl"
+fi
 
 # shellcheck source=/dev/null
 . /etc/os-release
