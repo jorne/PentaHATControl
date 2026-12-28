@@ -6,6 +6,19 @@ Ubuntu 26.04 LTS.
 - **Button:** works like the Pi 5 power button (see the limits below).
 - **OLED:** shows the VPN status and the local IP address.
 
+## About this project
+
+This app was made for one specific use case: a Raspberry Pi 5 NAS running Ubuntu Server,
+with a WireGuard tunnel. You are welcome to use it and to suggest improvements, but it is
+not going to become an all-purpose app.
+
+**The HAT fan is not controlled.** The fan in this build has no control input. If you need
+fan control, this app does not provide it.
+
+**Made with AI.** The code, tests and documentation were written by an AI (Claude, by
+Anthropic). It has been tried on a single hardware setup, so check for yourself that it
+suits yours before you rely on it.
+
 ## Install
 
 Copy or clone this folder to the Pi, for example into your home folder (not into
@@ -25,31 +38,21 @@ changes there.
 If the installer says so, reboot once to activate I2C. The service starts on every boot.
 To upgrade, run `sudo ./install.sh` again. Your configuration is kept.
 
-## Hardware test
+## Checking the hardware
 
-The software has been tested with simulated button and display hardware. Please check
-these on the real HAT. Stop the service first:
+Confirmed to work on the setup above: the button shutting down the Pi, the display, the VPN
+status and starting on boot. Forcing the power off with a long hold has only been tested with
+simulated hardware.
+
+To check another build, or to find a fault, stop the service and run the test commands:
 
 ```sh
 sudo systemctl stop pentahatcontrol
 alias penta='sudo /opt/pentahatcontrol/bin/pentahatcontrol'
+penta test-button     # reports presses and long holds; nothing shuts down
+penta test-display    # shows two test lines for 10 seconds
+sudo systemctl start pentahatcontrol
 ```
-
-| # | Do | Expected |
-|---|----|----------|
-| 1 | `penta test-button`, press a few times, then hold 10 s | `press` and `release` for each push, `long hold detected` after 8 s. Nothing shuts down. |
-| 2 | `penta test-display` | Two readable lines, the right way up. |
-
-Then start the service with `sudo systemctl start pentahatcontrol`:
-
-| # | Do | Expected |
-|---|----|----------|
-| 3 | Look at the display | `VPN: UP` and the Pi's address. |
-| 4 | Disconnect the VPN, wait one minute | `VPN: DOWN`. Reconnect: `VPN: UP` within a minute. |
-| 5 | `sudo reboot` | The display works again without logging in. |
-| 6 | Press the HAT button briefly | Clean shutdown and the display goes blank. |
-
-Test 6 powers the Pi down. Start it again with the onboard button or by reconnecting power.
 
 If something fails, send the output of `penta diagnose`.
 
@@ -73,12 +76,16 @@ Differences with the onboard button:
 
 - It cannot start a Pi that is shut down.
 - Holding it for 8 seconds forces the power off, but this is done in software and does not
-  work if the system is frozen.
+  work if the system is frozen. It does not shut down cleanly, which is a risk for data on the
+  drives. Set `force_off_hold_s = 0` to disable it.
 
 **VPN status.** `UP` means `vpn_check_ip` answered one of three pings. It is checked every
 30 seconds. Set `vpn_interface` to the tunnel's interface (for WireGuard usually `wg0`) to
 send the pings through the tunnel only. Without it, any device that answers on that address
 counts, also outside the VPN.
+
+**Display.** The display on this HAT rejects long I2C transfers, so the image is sent in
+blocks of 32 bytes.
 
 **Failures.** A display problem does not stop the button from working, and the other way
 round. The service restarts itself after a crash.
