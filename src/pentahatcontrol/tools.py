@@ -94,7 +94,8 @@ def test_display(config: Config) -> None:
     chip = GpioChip()
     display = OledDisplay(chip, config.display)
     try:
-        display.show(["Display test", "IP 255.255.255.255"])
+        if not display.show(["Display test", "IP 255.255.255.255"]):
+            raise SystemExit("display test failed, see the error above")
         print("two lines should be visible for 10 seconds")
         time.sleep(10)
     finally:

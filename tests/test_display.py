@@ -60,7 +60,7 @@ def test_each_attempt_resets_the_display(oled, lgpio):
 def test_missing_display_does_not_leak_handles(oled):
     FakeDevice.broken = True
     for _ in range(20):
-        oled.show(["x"])
+        assert not oled.show(["x"])
     assert FakeSerial.open_count == 0
 
 

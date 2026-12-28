@@ -79,7 +79,8 @@ class OledDisplay:
             self._serial.cleanup()
             self._serial = None
 
-    def show(self, lines: list[str]) -> None:
+    def show(self, lines: list[str]) -> bool:
+        """Draw the lines. Returns False if the display could not be written."""
         try:
             if self._device is None:
                 self._device = self._open()
@@ -89,11 +90,12 @@ class OledDisplay:
                 log.error("display unavailable, will keep retrying: %s", error)
             self._failing = True
             self._close()
-            return
+            return False
         if self._failing:
             log.info("display is working again")
         self._failing = False
         self._frame += 1
+        return True
 
     def clear(self) -> None:
         if self._device is None:

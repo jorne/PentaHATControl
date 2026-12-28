@@ -20,7 +20,7 @@ HEALTH_CHECK_INTERVAL_S = 5.0
 
 
 class Display(Protocol):
-    def show(self, lines: list[str]) -> None: ...
+    def show(self, lines: list[str]) -> object: ...
 
 
 def status_lines(config: NetworkConfig) -> list[str]:
