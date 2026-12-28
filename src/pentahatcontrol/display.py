@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import atexit
 import logging
+import time
 from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
@@ -20,6 +21,8 @@ FONT_PATH = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
 FONT_SIZE = 11
 # Small shifts, applied in turn, to spread OLED wear over neighbouring pixels.
 PIXEL_SHIFTS = ((0, 0), (1, 0), (2, 1), (1, 2), (0, 1))
+# How long reset is held low, and how long the display gets to start afterwards.
+RESET_DELAY_S = 0.01
 
 
 def render(lines: list[str], frame: int = 0) -> Image.Image:
@@ -41,21 +44,28 @@ class OledDisplay:
     """
 
     def __init__(self, chip: GpioChip, config: DisplayConfig) -> None:
+        self._chip = chip
         self._config = config
         self._device: Any = None
         self._serial: Any = None
         self._failing = False
         self._frame = 0
         try:
-            chip.claim_output(config.reset_gpio, 0)
-            chip.write(config.reset_gpio, 1)  # release the display from reset
+            chip.claim_output(config.reset_gpio, 1)
         except Exception as error:
             log.error("cannot control display reset pin: %s", error)
+
+    def _reset(self) -> None:
+        self._chip.write(self._config.reset_gpio, 0)
+        time.sleep(RESET_DELAY_S)
+        self._chip.write(self._config.reset_gpio, 1)
+        time.sleep(RESET_DELAY_S)
 
     def _open(self) -> Any:
         from luma.core.interface.serial import i2c
         from luma.oled.device import ssd1306
 
+        self._reset()
         self._serial = i2c(port=self._config.i2c_bus, address=self._config.i2c_address)
         rotate = 2 if self._config.rotate else 0
         return ssd1306(self._serial, width=WIDTH, height=HEIGHT, rotate=rotate)

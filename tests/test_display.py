@@ -48,7 +48,12 @@ def oled(lgpio, monkeypatch):
     return display.OledDisplay(GpioChip(lgpio), DisplayConfig())
 
 
-def test_reset_pin_is_released(oled, lgpio):
+def test_each_attempt_resets_the_display(oled, lgpio):
+    FakeDevice.broken = True
+    oled.show(["x"])
+    oled.show(["x"])
+    writes = [call[2] for call in lgpio.calls if call[:2] == ("write", 23)]
+    assert writes == [0, 1, 0, 1]
     assert lgpio.levels[23] == 1
 
 
