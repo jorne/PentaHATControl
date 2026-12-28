@@ -42,10 +42,6 @@ def test_integers_are_accepted_for_float_settings():
     assert parse_config({"network": {"interval_s": 10}}).network.interval_s == 10
 
 
-def test_fan_section_of_older_versions_is_ignored():
-    assert parse_config({"fan": {"gpio": 27, "steps": []}}) == Config()
-
-
 @pytest.mark.parametrize("content", [None, b"not [valid", b"\xff"])
 def test_unreadable_file(tmp_path, content):
     path = tmp_path / "config.toml"

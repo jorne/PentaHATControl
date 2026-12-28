@@ -3,13 +3,10 @@
 from __future__ import annotations
 
 import ipaddress
-import logging
 import tomllib
 from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Any
-
-log = logging.getLogger(__name__)
 
 DEFAULT_CONFIG_PATH = Path("/opt/pentahatcontrol/etc/config.toml")
 
@@ -64,10 +61,7 @@ def load_config(path: Path) -> Config:
 
 
 def parse_config(data: dict[str, Any]) -> Config:
-    if "fan" in data:
-        # Fan control was removed in 1.1.0; older configuration files still have the section.
-        log.warning("the [fan] section is no longer used and can be deleted")
-    unknown = set(data) - {"fan", "button", "display", "network"}
+    unknown = set(data) - {"button", "display", "network"}
     if unknown:
         raise ConfigError(f"unknown section(s): {', '.join(sorted(unknown))}")
 

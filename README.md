@@ -81,9 +81,6 @@ is only reachable through the tunnel. It is checked every 30 seconds.
 **Failures.** A display problem does not stop the button from working, and the other way
 round. The service restarts itself after a crash.
 
-**Fan.** The app does not control the HAT fan (removed in 1.1.0). A `[fan]` section left in
-an older configuration file is ignored.
-
 ## Logs
 
 ```sh
