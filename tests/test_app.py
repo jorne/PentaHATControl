@@ -11,7 +11,7 @@ from fakes import FAKE_EVDEV, FakeUInput
 
 from pentahatcontrol import app, display, network
 from pentahatcontrol.__main__ import main
-from pentahatcontrol.config import Config, FanConfig, NetworkConfig
+from pentahatcontrol.config import Config, NetworkConfig
 
 needs_font = pytest.mark.skipif(not Path(display.FONT_PATH).exists(), reason="font not installed")
 
@@ -30,20 +30,14 @@ class FakeOled:
 
 
 @pytest.fixture
-def service(lgpio, monkeypatch, tmp_path):
-    sensor = tmp_path / "temp"
-    sensor.write_text("60000")
+def service(lgpio, monkeypatch):
     monkeypatch.setitem(sys.modules, "lgpio", lgpio)
     monkeypatch.setitem(sys.modules, "evdev", FAKE_EVDEV)
     monkeypatch.setattr(app, "OledDisplay", FakeOled)
-    monkeypatch.setattr(app, "is_system_shutting_down", lambda: False)
     monkeypatch.setattr(network, "ping", lambda address, timeout_s: True)
     monkeypatch.setattr(network, "get_local_ip", lambda interface: "192.168.1.20")
     FakeOled.frames = []
-    return Config(
-        fan=FanConfig(temperature_file=str(sensor)),
-        network=NetworkConfig(vpn_check_ip="10.0.0.1"),
-    )
+    return Config(network=NetworkConfig(vpn_check_ip="10.0.0.1"))
 
 
 def run_until(config, condition):
@@ -60,19 +54,16 @@ def run_until(config, condition):
     return result[0]
 
 
-def test_service_runs_and_stops_cleanly(service, lgpio):
-    exit_code = run_until(service, lambda: len(FakeOled.frames) >= 2 and lgpio.pwm)
-    assert exit_code == 0
+def test_service_runs_and_stops_cleanly(service):
+    assert run_until(service, lambda: len(FakeOled.frames) >= 2) == 0
     assert FakeOled.frames == [["Starting..."], ["VPN: UP", "IP 192.168.1.20"], []]
-    assert ("pwm", 27, 40.0, 50) in lgpio.calls
-    assert lgpio.levels[27] == 1  # full speed after stopping
     assert FakeUInput.instances[-1].closed
 
 
-def test_fan_keeps_running_without_button_support(service, lgpio, monkeypatch):
+def test_display_keeps_running_without_button_support(service, monkeypatch):
     monkeypatch.setitem(sys.modules, "evdev", None)  # makes the import fail
-    assert run_until(service, lambda: lgpio.pwm) == 0
-    assert ("pwm", 27, 40.0, 50) in lgpio.calls
+    assert run_until(service, lambda: len(FakeOled.frames) >= 2) == 0
+    assert ["VPN: UP", "IP 192.168.1.20"] in FakeOled.frames
 
 
 def test_status_without_address(monkeypatch):
@@ -96,6 +87,6 @@ def test_text_fits_on_the_display(lines, frame):
 
 def test_command_line_reports_bad_config(tmp_path, capsys):
     path = tmp_path / "config.toml"
-    path.write_text("[fan]\ngpio = 99\n")
+    path.write_text("[button]\ngpio = 99\n")
     assert main(["--config", str(path), "check-config"]) == 2
     assert "GPIO" in capsys.readouterr().err

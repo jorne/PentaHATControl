@@ -40,7 +40,7 @@ class OledDisplay:
     """SSD1306 display on I2C.
 
     Errors are logged and the display is initialised again on the next update, so
-    that a display problem never stops the fan or the button from working.
+    that a display problem never stops the button from working.
     """
 
     def __init__(self, chip: GpioChip, config: DisplayConfig) -> None:

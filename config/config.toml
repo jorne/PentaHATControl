@@ -12,21 +12,6 @@ interval_s = 30
 ping_attempts = 3
 ping_timeout_s = 2
 
-[fan]
-# The fan is off below the first step. Temperatures must ascend.
-steps = [
-    { temperature_c = 45, speed_percent = 25 },
-    { temperature_c = 55, speed_percent = 50 },
-    { temperature_c = 65, speed_percent = 75 },
-    { temperature_c = 70, speed_percent = 100 },
-]
-# The fan slows down only when the temperature is this far below a step.
-hysteresis_c = 3
-# Seconds between temperature measurements.
-interval_s = 5
-pwm_frequency_hz = 40
-gpio = 27
-
 [button]
 gpio = 17
 # Holding the button this many seconds forces the power off. 0 disables this.

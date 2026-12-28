@@ -1,9 +1,8 @@
-"""The service: runs fan control, button handling and the status display."""
+"""The service: runs button handling and the status display."""
 
 from __future__ import annotations
 
 import logging
-import subprocess
 import threading
 from collections.abc import Callable
 from typing import Protocol
@@ -12,10 +11,12 @@ from pentahatcontrol import network
 from pentahatcontrol.button import ButtonMonitor, PowerKey
 from pentahatcontrol.config import Config, NetworkConfig
 from pentahatcontrol.display import OledDisplay
-from pentahatcontrol.fan import Fan
 from pentahatcontrol.gpio import GpioChip
 
 log = logging.getLogger(__name__)
+
+# How often the worker threads are checked.
+HEALTH_CHECK_INTERVAL_S = 5.0
 
 
 class Display(Protocol):
@@ -45,20 +46,6 @@ def run_status_loop(display: Display, config: NetworkConfig, stop: threading.Eve
         stop.wait(config.interval_s)
 
 
-def is_system_shutting_down() -> bool:
-    try:
-        result = subprocess.run(
-            ["systemctl", "is-system-running"],
-            capture_output=True,
-            text=True,
-            timeout=5,
-            check=False,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return False
-    return result.stdout.strip() == "stopping"
-
-
 def _start_thread(name: str, target: Callable[[], None]) -> threading.Thread:
     thread = threading.Thread(target=target, name=name, daemon=True)
     thread.start()
@@ -68,7 +55,6 @@ def _start_thread(name: str, target: Callable[[], None]) -> threading.Thread:
 def run(config: Config, stop: threading.Event) -> int:
     """Run until ``stop`` is set. Returns the process exit code."""
     chip = GpioChip()
-    fan = Fan(chip, config.fan)
     display = OledDisplay(chip, config.display)
     status_thread: threading.Thread | None = None
     button_thread: threading.Thread | None = None
@@ -80,7 +66,7 @@ def run(config: Config, stop: threading.Event) -> int:
             power_key = PowerKey()
             monitor = ButtonMonitor(chip, config.button, power_key)
         except Exception:
-            # Keep cooling even if the button cannot be used.
+            # Keep showing the status even if the button cannot be used.
             log.exception("button disabled")
         else:
             button_thread = _start_thread("button", lambda: monitor.run(stop))
@@ -91,16 +77,14 @@ def run(config: Config, stop: threading.Event) -> int:
         )
 
         while not stop.is_set():
-            fan.update()
             threads = (status_thread, button_thread)
             if any(thread and not thread.is_alive() for thread in threads):
                 log.error("a worker thread stopped unexpectedly, restarting the service")
                 exit_code = 1
                 break
-            stop.wait(config.fan.interval_s)
+            stop.wait(HEALTH_CHECK_INTERVAL_S)
     finally:
         stop.set()
-        fan.stop(system_is_shutting_down=is_system_shutting_down())
         if status_thread is not None:
             status_thread.join(timeout=10)
         display.clear()

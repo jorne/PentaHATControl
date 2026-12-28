@@ -13,7 +13,6 @@ from pentahatcontrol import network
 from pentahatcontrol.button import POLL_INTERVAL_S, ButtonEvent, ButtonStateMachine
 from pentahatcontrol.config import Config
 from pentahatcontrol.display import OledDisplay
-from pentahatcontrol.fan import Fan, read_temperature
 from pentahatcontrol.gpio import GpioChip
 
 SERVICE = "pentahatcontrol.service"
@@ -44,11 +43,6 @@ def diagnose(config: Config) -> None:
     """Print everything needed to investigate a problem. Does not touch any pin."""
     vpn_ip = config.network.vpn_check_ip or "-"
     address = network.get_local_ip(config.network.interface)
-    try:
-        temperature = f"{read_temperature(config.fan.temperature_file):.1f} C"
-    except (OSError, ValueError) as error:
-        temperature = f"unavailable ({error})"
-
     print(f"model:       {_read('/proc/device-tree/model')}")
     print(f"kernel:      {platform.release()}")
     print(f"os:          {_read('/etc/os-release').splitlines()[0]}")
@@ -56,7 +50,6 @@ def diagnose(config: Config) -> None:
     print(f"i2c buses:   {', '.join(sorted(glob.glob('/dev/i2c-*'))) or 'none'}")
     print(f"uinput:      {'present' if os.path.exists('/dev/uinput') else 'missing'}")
     print(f"display:     {_probe_display(config)}")
-    print(f"temperature: {temperature}")
     print(f"ip:          {config.network.interface} = {address or 'none'}")
     print(f"vpn:         {vpn_ip} = {network.check_vpn(config.network).value}")
     print(f"service:     {_command_output(['systemctl', 'is-active', SERVICE])}")
@@ -74,21 +67,6 @@ def _probe_display(config: Config) -> str:
     except Exception as error:
         return f"no answer at {address:#04x} ({error}); try test-display, which releases reset"
     return f"answers at {address:#04x}"
-
-
-def test_fan(config: Config) -> None:
-    require_service_stopped()
-    chip = GpioChip()
-    fan = Fan(chip, config.fan)
-    try:
-        for speed in (100, 75, 50, 25, 0):
-            print(f"fan speed {speed}% for 8 seconds", flush=True)
-            fan.set_speed(speed)
-            time.sleep(8)
-    finally:
-        fan.stop(system_is_shutting_down=False)
-        chip.close()
-    print("done, fan left at full speed")
 
 
 def test_button(config: Config, duration_s: float = 30) -> None:

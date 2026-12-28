@@ -1,5 +1,5 @@
 [Unit]
-Description=Radxa Penta SATA HAT control (fan, button, OLED)
+Description=Radxa Penta SATA HAT control (button, OLED)
 RequiresMountsFor=/opt/pentahatcontrol
 After=systemd-modules-load.service systemd-logind.service
 

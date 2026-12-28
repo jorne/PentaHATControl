@@ -3,7 +3,6 @@
 Controls the top board of the Radxa Penta SATA HAT on a Raspberry Pi 5 running
 Ubuntu 26.04 LTS.
 
-- **Fan:** speed follows the processor temperature, in configurable steps.
 - **Button:** works like the Pi 5 power button (see the limits below).
 - **OLED:** shows the VPN status and the local IP address.
 
@@ -28,7 +27,7 @@ To upgrade, run `sudo ./install.sh` again. Your configuration is kept.
 
 ## Hardware test
 
-The software has been tested with simulated GPIO, button and display hardware. Please check
+The software has been tested with simulated button and display hardware. Please check
 these on the real HAT. Stop the service first:
 
 ```sh
@@ -38,20 +37,19 @@ alias penta='sudo /opt/pentahatcontrol/bin/pentahatcontrol'
 
 | # | Do | Expected |
 |---|----|----------|
-| 1 | `penta test-fan` | Fan runs at 100, 75, 50, 25 and 0%, 8 seconds each. Note any speed where it stalls, whines or does not change. |
-| 2 | `penta test-button`, press a few times, then hold 10 s | `press` and `release` for each push, `long hold detected` after 8 s. Nothing shuts down. |
-| 3 | `penta test-display` | Two readable lines, the right way up. |
+| 1 | `penta test-button`, press a few times, then hold 10 s | `press` and `release` for each push, `long hold detected` after 8 s. Nothing shuts down. |
+| 2 | `penta test-display` | Two readable lines, the right way up. |
 
 Then start the service with `sudo systemctl start pentahatcontrol`:
 
 | # | Do | Expected |
 |---|----|----------|
-| 4 | Look at the display | `VPN: UP` and the Pi's address. |
-| 5 | Disconnect the VPN, wait one minute | `VPN: DOWN`. Reconnect: `VPN: UP` within a minute. |
-| 6 | `sudo reboot` | Display and fan work again without logging in. |
-| 7 | Press the HAT button briefly | Clean shutdown. Display goes blank and the fan stops. |
+| 3 | Look at the display | `VPN: UP` and the Pi's address. |
+| 4 | Disconnect the VPN, wait one minute | `VPN: DOWN`. Reconnect: `VPN: UP` within a minute. |
+| 5 | `sudo reboot` | The display works again without logging in. |
+| 6 | Press the HAT button briefly | Clean shutdown and the display goes blank. |
 
-Test 7 powers the Pi down. Start it again with the onboard button or by reconnecting power.
+Test 6 powers the Pi down. Start it again with the onboard button or by reconnecting power.
 
 If something fails, send the output of `penta diagnose`.
 
@@ -67,16 +65,6 @@ sudo systemctl restart pentahatcontrol
 
 An invalid file is rejected with a message, and the service will not start until it is fixed.
 
-| Temperature | Default fan speed |
-|-------------|-------------------|
-| below 45 °C | off |
-| from 45 °C | 25% |
-| from 55 °C | 50% |
-| from 65 °C | 75% |
-| from 70 °C | 100% |
-
-The fan slows down only once the temperature is 3 °C below a step.
-
 ## Behaviour
 
 **Button.** Press and release are passed to Ubuntu as a real power key, so the
@@ -90,9 +78,11 @@ Differences with the onboard button:
 **VPN status.** `UP` means `vpn_check_ip` answered one of three pings. Use an address that
 is only reachable through the tunnel. It is checked every 30 seconds.
 
-**Failures.** The fan runs at full speed if the temperature cannot be read, and is left at
-full speed if the service stops while the Pi stays on. A missing display or button does not
-stop fan control. The service restarts itself after a crash.
+**Failures.** A display problem does not stop the button from working, and the other way
+round. The service restarts itself after a crash.
+
+**Fan.** The app does not control the HAT fan (removed in 1.1.0). A `[fan]` section left in
+an older configuration file is ignored.
 
 ## Logs
 
@@ -123,7 +113,6 @@ ruff check . && ruff format --check . && mypy src
 |--------|----------------|
 | `config.py` | Loading and validating settings |
 | `gpio.py` | Access to the header pins |
-| `fan.py` | Fan curve and software PWM |
 | `button.py` | Debouncing, power key, forced power off |
 | `network.py` | Ping and local IP address |
 | `display.py` | Drawing on the OLED |
@@ -131,5 +120,5 @@ ruff check . && ruff format --check . && mypy src
 | `tools.py` | Diagnostic and test commands |
 
 The pin numbers come from Radxa's own
-[Raspberry Pi 5 settings](https://github.com/radxa/rockpi-penta): fan GPIO27, button
+[Raspberry Pi 5 settings](https://github.com/radxa/rockpi-penta): button
 GPIO17, display reset GPIO23, display at I2C address 0x3C.

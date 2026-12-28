@@ -13,7 +13,6 @@ class FakeLgpio:
     def __init__(self, labels=("pinctrl-rp1",)):
         self.labels = labels
         self.levels = {}
-        self.pwm = {}
         self.calls = []
 
     def gpiochip_open(self, number):
@@ -39,10 +38,6 @@ class FakeLgpio:
     def gpio_write(self, handle, pin, level):
         self.levels[pin] = level
         self.calls.append(("write", pin, level))
-
-    def tx_pwm(self, handle, pin, frequency, duty):
-        self.pwm[pin] = (frequency, duty)
-        self.calls.append(("pwm", pin, frequency, duty))
 
 
 class FakeUInput:

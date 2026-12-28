@@ -5,7 +5,6 @@ from __future__ import annotations
 import glob
 import importlib
 import re
-import time
 from typing import Any
 
 # The header pins of a Pi 5 belong to the RP1 chip. Its /dev/gpiochip number differs
@@ -52,13 +51,6 @@ class GpioChip:
 
     def write(self, pin: int, level: int) -> None:
         self._lg.gpio_write(self._handle, pin, level)
-
-    def pwm(self, pin: int, frequency_hz: float, duty_percent: float) -> None:
-        self._lg.tx_pwm(self._handle, pin, frequency_hz, duty_percent)
-
-    def stop_pwm(self, pin: int) -> None:
-        self._lg.tx_pwm(self._handle, pin, 0, 0)
-        time.sleep(0.1)  # let the running PWM cycle finish before the pin is written
 
     def close(self) -> None:
         self._lg.gpiochip_close(self._handle)

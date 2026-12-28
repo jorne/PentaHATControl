@@ -19,23 +19,12 @@ def test_empty_config_uses_defaults():
     "data",
     [
         {"fna": {}},
-        {"fan": 1},
-        {"fan": {"speed": 1}},
-        {"fan": {"gpio": "27"}},
-        {"fan": {"gpio": True}},
-        {"fan": {"gpio": 40}},
-        {"fan": {"gpio": 17}},  # same pin as the button
-        {"fan": {"steps": []}},
-        {"fan": {"steps": [{"temperature_c": 50}]}},
-        {"fan": {"steps": [{"temperature_c": 50, "speed_percent": 101}]}},
-        {
-            "fan": {
-                "steps": [
-                    {"temperature_c": 60, "speed_percent": 50},
-                    {"temperature_c": 50, "speed_percent": 80},
-                ]
-            }
-        },
+        {"button": 1},
+        {"button": {"speed": 1}},
+        {"button": {"gpio": "17"}},
+        {"button": {"gpio": True}},
+        {"button": {"gpio": 40}},
+        {"button": {"gpio": 23}},  # same pin as the display reset
         {"button": {"force_off_hold_s": 1}},
         {"button": {"force_off_hold_s": 60}},
         {"network": {"vpn_check_ip": "10.0.0.300"}},
@@ -50,7 +39,11 @@ def test_invalid_values_are_rejected(data):
 
 
 def test_integers_are_accepted_for_float_settings():
-    assert parse_config({"fan": {"interval_s": 10}}).fan.interval_s == 10
+    assert parse_config({"network": {"interval_s": 10}}).network.interval_s == 10
+
+
+def test_fan_section_of_older_versions_is_ignored():
+    assert parse_config({"fan": {"gpio": 27, "steps": []}}) == Config()
 
 
 @pytest.mark.parametrize("content", [None, b"not [valid", b"\xff"])

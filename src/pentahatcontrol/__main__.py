@@ -16,7 +16,6 @@ COMMANDS = {
     "run": "run the service (used by systemd)",
     "check-config": "validate the configuration file",
     "diagnose": "print system and hardware information",
-    "test-fan": "step the fan through all speeds",
     "test-button": "report button presses without shutting down",
     "test-display": "show a test text on the display",
 }
@@ -61,7 +60,6 @@ def main(argv: list[str] | None = None) -> int:
 
     {
         "diagnose": tools.diagnose,
-        "test-fan": tools.test_fan,
         "test-button": tools.test_button,
         "test-display": tools.test_display,
     }[arguments.command](config)
