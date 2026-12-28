@@ -18,6 +18,10 @@ sudo nano /opt/pentahatcontrol/etc/config.toml    # set vpn_check_ip
 sudo systemctl restart pentahatcontrol
 ```
 
+The installer copies `config/config.toml` from this folder to
+`/opt/pentahatcontrol/etc/config.toml`. The service reads only the installed copy, so make your
+changes there.
+
 If the installer says so, reboot once to activate I2C. The service starts on every boot.
 To upgrade, run `sudo ./install.sh` again. Your configuration is kept.
 
