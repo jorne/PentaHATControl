@@ -30,6 +30,7 @@ def test_empty_config_uses_defaults():
         {"network": {"vpn_check_ip": "10.0.0.300"}},
         {"network": {"vpn_check_ip": "-f"}},
         {"network": {"interface": ""}},
+        {"network": {"vpn_interface": "-f"}},
         {"network": {"interval_s": 60}},  # plus ping time exceeds a minute
     ],
 )

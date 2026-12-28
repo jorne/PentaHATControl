@@ -35,7 +35,7 @@ def test_missing_interface_has_no_address():
 def test_vpn_status(monkeypatch, replies, status, attempts):
     calls = []
 
-    def fake_ping(address, timeout_s):
+    def fake_ping(address, timeout_s, interface):
         calls.append(address)
         return replies[len(calls) - 1]
 
@@ -55,3 +55,17 @@ def test_ping_errors_count_as_failure(monkeypatch, error):
 
     monkeypatch.setattr(subprocess, "run", raise_error)
     assert network.ping("10.0.0.1", 1) is False
+
+
+@pytest.mark.parametrize(("interface", "extra"), [("", []), ("wg0", ["-I", "wg0"])])
+def test_ping_uses_the_vpn_interface(monkeypatch, interface, extra):
+    commands = []
+
+    def fake_run(command, **kwargs):
+        commands.append(command)
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    config = NetworkConfig(vpn_check_ip="10.0.0.1", vpn_interface=interface)
+    assert network.check_vpn(config) is VpnStatus.UP
+    assert commands == [["ping", "-n", "-q", "-c", "1", "-W", "2", *extra, "10.0.0.1"]]

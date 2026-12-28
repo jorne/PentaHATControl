@@ -14,7 +14,7 @@ Copy or clone this folder to the Pi, for example into your home folder (not into
 ```sh
 cd PentaHATControl
 sudo ./install.sh
-sudo nano /opt/pentahatcontrol/etc/config.toml    # set vpn_check_ip
+sudo nano /opt/pentahatcontrol/etc/config.toml    # set vpn_check_ip and vpn_interface
 sudo systemctl restart pentahatcontrol
 ```
 
@@ -75,8 +75,10 @@ Differences with the onboard button:
 - Holding it for 8 seconds forces the power off, but this is done in software and does not
   work if the system is frozen.
 
-**VPN status.** `UP` means `vpn_check_ip` answered one of three pings. Use an address that
-is only reachable through the tunnel. It is checked every 30 seconds.
+**VPN status.** `UP` means `vpn_check_ip` answered one of three pings. It is checked every
+30 seconds. Set `vpn_interface` to the tunnel's interface (for WireGuard usually `wg0`) to
+send the pings through the tunnel only. Without it, any device that answers on that address
+counts, also outside the VPN.
 
 **Failures.** A display problem does not stop the button from working, and the other way
 round. The service restarts itself after a crash.

@@ -34,7 +34,7 @@ def service(lgpio, monkeypatch):
     monkeypatch.setitem(sys.modules, "lgpio", lgpio)
     monkeypatch.setitem(sys.modules, "evdev", FAKE_EVDEV)
     monkeypatch.setattr(app, "OledDisplay", FakeOled)
-    monkeypatch.setattr(network, "ping", lambda address, timeout_s: True)
+    monkeypatch.setattr(network, "ping", lambda address, timeout_s, interface: True)
     monkeypatch.setattr(network, "get_local_ip", lambda interface: "192.168.1.20")
     FakeOled.frames = []
     return Config(network=NetworkConfig(vpn_check_ip="10.0.0.1"))

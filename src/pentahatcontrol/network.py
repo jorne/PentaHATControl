@@ -23,13 +23,17 @@ def check_vpn(config: NetworkConfig) -> VpnStatus:
     if not config.vpn_check_ip:
         return VpnStatus.NOT_CONFIGURED
     for _ in range(config.ping_attempts):
-        if ping(config.vpn_check_ip, config.ping_timeout_s):
+        if ping(config.vpn_check_ip, config.ping_timeout_s, config.vpn_interface):
             return VpnStatus.UP
     return VpnStatus.DOWN
 
 
-def ping(address: str, timeout_s: int) -> bool:
-    command = ["ping", "-n", "-q", "-c", "1", "-W", str(timeout_s), address]
+def ping(address: str, timeout_s: int, interface: str = "") -> bool:
+    """Ping once. With an interface, the request and reply must pass through it."""
+    command = ["ping", "-n", "-q", "-c", "1", "-W", str(timeout_s)]
+    if interface:
+        command += ["-I", interface]
+    command.append(address)
     try:
         result = subprocess.run(command, capture_output=True, timeout=timeout_s + 1, check=False)
     except subprocess.TimeoutExpired:

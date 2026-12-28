@@ -37,6 +37,7 @@ class DisplayConfig:
 @dataclass(frozen=True)
 class NetworkConfig:
     vpn_check_ip: str = ""
+    vpn_interface: str = ""
     interface: str = "eth0"
     interval_s: float = 30.0
     ping_attempts: int = 3
@@ -115,6 +116,10 @@ def _validate(config: Config) -> None:
             ipaddress.ip_address(network.vpn_check_ip)
         except ValueError as error:
             raise ConfigError(f"[network] vpn_check_ip: {error}") from error
+    _require(
+        not network.vpn_interface.startswith("-"),
+        "[network] vpn_interface must be an interface name such as wg0, or empty",
+    )
     _require(
         bool(network.interface) and not network.interface.startswith("-"),
         "[network] interface must be an interface name such as eth0",

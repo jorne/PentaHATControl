@@ -51,7 +51,9 @@ def diagnose(config: Config) -> None:
     print(f"uinput:      {'present' if os.path.exists('/dev/uinput') else 'missing'}")
     print(f"display:     {_probe_display(config)}")
     print(f"ip:          {config.network.interface} = {address or 'none'}")
-    print(f"vpn:         {vpn_ip} = {network.check_vpn(config.network).value}")
+    vpn_interface = config.network.vpn_interface or "any interface"
+    vpn_status = network.check_vpn(config.network).value
+    print(f"vpn:         {vpn_ip} via {vpn_interface} = {vpn_status}")
     print(f"service:     {_command_output(['systemctl', 'is-active', SERVICE])}")
     print("recent log:")
     print(_command_output(["journalctl", "-u", SERVICE, "-n", "30", "--no-pager"]))

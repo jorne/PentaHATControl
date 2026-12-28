@@ -5,6 +5,9 @@
 [network]
 # An address that only answers through the VPN tunnel, for example "10.8.0.1".
 vpn_check_ip = ""
+# The VPN's network interface, for example "wg0". The ping is then only sent through it,
+# so that another device with the same address cannot make the VPN look up.
+vpn_interface = ""
 # Interface whose IPv4 address is shown.
 interface = "eth0"
 # Seconds between checks. interval_s + ping_attempts * (ping_timeout_s + 1) must be 60 or less.

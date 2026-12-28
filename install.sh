@@ -76,7 +76,7 @@ if $systemd_running; then
 fi
 
 echo
-echo "Installed. Set vpn_check_ip in $APP_DIR/etc/config.toml, then run:"
+echo "Installed. Set vpn_check_ip and vpn_interface in $APP_DIR/etc/config.toml, then run:"
 echo "  sudo systemctl restart pentahatcontrol"
 if $reboot_needed; then
     echo "Reboot to activate I2C for the display: sudo reboot"
