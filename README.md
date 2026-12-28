@@ -19,6 +19,8 @@ fan control, this app does not provide it.
 Anthropic). It has been tried on a single hardware setup, so check for yourself that it
 suits yours before you rely on it.
 
+Released under the [MIT License](LICENSE).
+
 ## Install
 
 Copy or clone this folder to the Pi, for example into your home folder (not into
