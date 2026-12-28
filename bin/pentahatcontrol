@@ -3,6 +3,13 @@
 set -eu
 app_dir=$(dirname "$(dirname "$(readlink -f "$0")")")
 
+if [ ! -d "$app_dir/lib/pentahatcontrol" ]; then
+    echo "pentahatcontrol is not installed in $app_dir." >&2
+    echo "Run 'sudo ./install.sh' in the project folder, then use" >&2
+    echo "/opt/pentahatcontrol/bin/pentahatcontrol" >&2
+    exit 1
+fi
+
 # lgpio creates a notification pipe in LG_WD (default: the current directory).
 if [ -z "${LG_WD:-}" ] && [ "$(id -u)" -eq 0 ]; then
     mkdir -p /run/pentahatcontrol
