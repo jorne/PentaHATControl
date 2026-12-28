@@ -9,14 +9,14 @@ from pentahatcontrol.config import DisplayConfig
 from pentahatcontrol.gpio import GpioChip
 
 
-class FakeSerial:
+class FakeBus:
     open_count = 0
 
-    def __init__(self, port, address):
-        FakeSerial.open_count += 1
+    def __init__(self, port):
+        FakeBus.open_count += 1
 
-    def cleanup(self):
-        FakeSerial.open_count -= 1
+    def close(self):
+        FakeBus.open_count -= 1
 
 
 class FakeDevice:
@@ -39,11 +39,12 @@ class FakeDevice:
 
 @pytest.fixture
 def oled(lgpio, monkeypatch):
-    serial_module = SimpleNamespace(i2c=FakeSerial)
+    serial_module = SimpleNamespace(i2c=lambda bus, address: bus)
+    monkeypatch.setitem(sys.modules, "smbus2", SimpleNamespace(SMBus=FakeBus))
     monkeypatch.setitem(sys.modules, "luma.core.interface.serial", serial_module)
     monkeypatch.setitem(sys.modules, "luma.oled.device", SimpleNamespace(ssd1306=FakeDevice))
     monkeypatch.setattr(display, "render", lambda lines, frame: None)
-    FakeSerial.open_count = 0
+    FakeBus.open_count = 0
     FakeDevice.broken = False
     return display.OledDisplay(GpioChip(lgpio), DisplayConfig())
 
@@ -61,7 +62,7 @@ def test_missing_display_does_not_leak_handles(oled):
     FakeDevice.broken = True
     for _ in range(20):
         assert not oled.show(["x"])
-    assert FakeSerial.open_count == 0
+    assert FakeBus.open_count == 0
 
 
 def test_display_recovers_and_releases_handles(oled):
@@ -69,8 +70,38 @@ def test_display_recovers_and_releases_handles(oled):
     for _ in range(5):
         FakeDevice.broken = False
         oled.show(["x"])
-        assert FakeSerial.open_count == 1
+        assert FakeBus.open_count == 1
         FakeDevice.broken = True
         oled.show(["x"])
-        assert FakeSerial.open_count == 0
+        assert FakeBus.open_count == 0
     assert atexit._ncallbacks() <= handlers
+
+
+class RecordingBus:
+    """Behaves like the HAT's display: short transfers only."""
+
+    def __init__(self, port):
+        self.sizes = []
+
+    def write_i2c_block_data(self, address, register, data):
+        self.sizes.append(len(data))
+
+    def i2c_rdwr(self, *messages):
+        raise OSError(121, "Remote I/O error")
+
+    def close(self):
+        pass
+
+
+def test_image_is_sent_in_short_blocks(lgpio, monkeypatch):
+    """Uses the real display library, so it only runs where that is installed."""
+    pytest.importorskip("luma.oled.device")
+    smbus2 = pytest.importorskip("smbus2")
+    monkeypatch.setattr(smbus2, "SMBus", RecordingBus)
+    oled = display.OledDisplay(GpioChip(lgpio), DisplayConfig())
+
+    assert oled.show(["VPN: UP", "IP 192.168.1.182"])
+
+    assert sum(oled._bus.sizes) >= display.WIDTH * display.HEIGHT // 8
+    assert max(oled._bus.sizes) <= 32
+    atexit.unregister(oled._device.cleanup)

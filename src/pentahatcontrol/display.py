@@ -47,7 +47,7 @@ class OledDisplay:
         self._chip = chip
         self._config = config
         self._device: Any = None
-        self._serial: Any = None
+        self._bus: Any = None
         self._failing = False
         self._frame = 0
         try:
@@ -64,20 +64,24 @@ class OledDisplay:
     def _open(self) -> Any:
         from luma.core.interface.serial import i2c
         from luma.oled.device import ssd1306
+        from smbus2 import SMBus
 
         self._reset()
-        self._serial = i2c(port=self._config.i2c_bus, address=self._config.i2c_address)
+        self._bus = SMBus(self._config.i2c_bus)
+        # Given a bus, luma sends the image in blocks of 32 bytes. When it opens the bus
+        # itself it uses one large transfer, which the HAT's display does not accept.
+        serial = i2c(bus=self._bus, address=self._config.i2c_address)
         rotate = 2 if self._config.rotate else 0
-        return ssd1306(self._serial, width=WIDTH, height=HEIGHT, rotate=rotate)
+        return ssd1306(serial, width=WIDTH, height=HEIGHT, rotate=rotate)
 
     def _close(self) -> None:
-        """Release the I2C file handle, which luma does not do by itself after an error."""
+        """Release the I2C file handle, which luma leaves to the owner of the bus."""
         if self._device is not None:
             atexit.unregister(self._device.cleanup)
             self._device = None
-        if self._serial is not None:
-            self._serial.cleanup()
-            self._serial = None
+        if self._bus is not None:
+            self._bus.close()
+            self._bus = None
 
     def show(self, lines: list[str]) -> bool:
         """Draw the lines. Returns False if the display could not be written."""
